@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "foodland-inventory-audit",
+  "main": "./src/index.js",
+  "compatibility_date": "2026-11-05",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "foodland-audit-dev",
+        "database_id": "db55e17c-e3ca-4661-bdaa-3104061252ec"
+      }
+    ]
+  }
+}
