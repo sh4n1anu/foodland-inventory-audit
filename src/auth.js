@@ -1,6 +1,6 @@
 const SESSION_COOKIE = "__Host-foodland_session";
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
-const PBKDF2_ITERATIONS = 100_000;
+const PBKDF2_ITERATIONS = 600_000;
 const MAX_LOGIN_FAILURES = 5;
 const LOCKOUT_MINUTES = 15;
 const encoder = new TextEncoder();
@@ -67,7 +67,7 @@ async function verifyPassword(password, saltText, storedHash) {
   const parts = String(storedHash || "").split("$");
   if (parts.length !== 3 || parts[0] !== "pbkdf2-sha256") return false;
   const iterations = Number(parts[1]);
-  if (!Number.isInteger(iterations) || iterations !== PBKDF2_ITERATIONS) return false;
+  if (!Number.isInteger(iterations) || iterations < 100_000 || iterations > 1_000_000) return false;
   let salt;
   try {
     salt = fromBase64Url(saltText);
