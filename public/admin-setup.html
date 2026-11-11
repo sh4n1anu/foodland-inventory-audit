@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Foodland · Initial Admin Setup</title>
+  <style>
+    :root{--green:#109544;--green-dark:#087a35;--parchment:#e7ece6;--ash:#b2c0b8;--yellow:#f2ef44;--ink:#203129;--muted:#66736b;--danger:#b42318}
+    *{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:24px}
+    .shell{width:min(100%,520px);border:1px solid #dfe6e0;border-radius:18px;overflow:hidden;box-shadow:0 12px 40px #173b2510}
+    header{padding:24px 28px;background:#fff;border-bottom:1px solid var(--parchment);display:flex;align-items:center;gap:14px}
+    .mark{width:42px;height:42px;border-radius:12px;background:#f1f7f2;color:var(--green);display:grid;place-items:center;font-weight:900;font-size:22px}
+    header strong{display:block;color:var(--green);font-size:18px;letter-spacing:.1px}header span{font-size:12px;color:var(--muted)}
+    main{padding:28px}h1{font-size:23px;line-height:1.2;margin:0 0 8px;color:var(--green)}.intro{color:var(--muted);font-size:13px;margin:0 0 22px}
+    .field{margin:0 0 15px}label{display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:#425047}input{width:100%;height:46px;border:1px solid #cfd8d1;border-radius:9px;padding:0 12px;font:inherit;outline:none}input:focus{border-color:var(--green);box-shadow:0 0 0 3px #10954418}
+    .hint{font-size:11px;color:var(--muted);margin-top:5px}.btn{width:100%;height:46px;border:0;border-radius:9px;background:var(--green);color:white;font-weight:750;font-size:14px;cursor:pointer}.btn:hover{background:var(--green-dark)}.btn:disabled{opacity:.6;cursor:wait}
+    .notice{padding:12px 14px;border-radius:9px;margin:0 0 16px;font-size:13px;background:#f4f8f4;border:1px solid var(--parchment);color:#34483a}.notice.error{background:#fff5f4;border-color:#f1c5c1;color:var(--danger)}.notice.success{background:#f0f8f1;border-color:#bfe3c5;color:#176b30}
+    .hidden{display:none!important}.small{font-size:12px;color:var(--muted);margin-top:18px}.link{color:var(--green);text-decoration:none;font-weight:700}.link:hover{text-decoration:underline}
+    code{background:#f2f5f2;padding:2px 5px;border-radius:4px}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header><div class="mark">F</div><div><strong>Foodland Inventory Audit</strong><span>Secure administrator setup</span></div></header>
+    <main>
+      <section id="loading"><h1>Checking setup status</h1><p class="intro">Checking whether the first administrator account has been created.</p></section>
+      <section id="setup" class="hidden">
+        <h1>Create the first administrator</h1>
+        <p class="intro">This one-time page creates the initial MDM Administrator account. Keep the setup code private. This page will stop allowing account creation after the first account is created.</p>
+        <div id="setupMessage" class="notice hidden" role="status"></div>
+        <form id="setupForm">
+          <div class="field"><label for="bootstrapSecret">One-time setup code</label><input id="bootstrapSecret" type="password" autocomplete="off" required minlength="32"><div class="hint">Enter the secret you saved in Cloudflare as BOOTSTRAP_SECRET.</div></div>
+          <div class="field"><label for="displayName">Administrator display name</label><input id="displayName" maxlength="80" autocomplete="name" required placeholder="Your name"></div>
+          <div class="field"><label for="username">Administrator username</label><input id="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" autocomplete="username" required placeholder="e.g. foodlandadmin"><div class="hint">3–32 letters, numbers, dots, underscores or hyphens.</div></div>
+          <div class="field"><label for="password">Password</label><input id="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required><div class="hint">Use at least 12 characters. A long unique passphrase is recommended.</div></div>
+          <div class="field"><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>
+          <button id="setupButton" class="btn" type="submit">Create MDM Administrator</button>
+        </form>
+      </section>
+      <section id="complete" class="hidden">
+        <h1>Initial administrator already exists</h1>
+        <div class="notice success">The one-time setup has already been completed. This page cannot create another initial administrator.</div>
+        <p class="intro">Use the main Foodland application login. User management will be available to the MDM Administrator once the admin interface is connected to the backend.</p>
+        <a class="link" href="/">Open Foodland application →</a>
+      </section>
+      <section id="success" class="hidden">
+        <h1>Administrator created</h1>
+        <div class="notice success">Your MDM Administrator account has been created and you are signed in on this browser.</div>
+        <p id="signedInAs" class="intro"></p>
+        <p class="small">Next: remove the temporary BOOTSTRAP_SECRET from the Cloudflare Preview environment. The normal login screen will be connected to this authentication service in the next integration step.</p>
+        <a class="link" href="/">Open Foodland application →</a>
+      </section>
+    </main>
+  </div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  function show(id){["loading","setup","complete","success"].forEach(x=>$(x).classList.toggle("hidden",x!==id));}
+  function message(text,type="error"){const el=$("setupMessage");el.textContent=text;el.className=`notice ${type}`;}
+  async function checkStatus(){
+    try{
+      const response=await fetch("/api/setup/status",{credentials:"same-origin",cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw new Error(data.message||"Could not check setup status.");
+      show(data.setupRequired?"setup":"complete");
+    }catch(error){show("setup");message(error.message||"Could not connect to the backend.");$("setupButton").disabled=true;}
+  }
+  $("setupForm").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const password=$("password").value;
+    if(password!==$("confirmPassword").value){message("The passwords do not match.");return;}
+    const button=$("setupButton");button.disabled=true;button.textContent="Creating account…";
+    try{
+      const response=await fetch("/api/setup/admin",{
+        method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({bootstrapSecret:$("bootstrapSecret").value,displayName:$("displayName").value,username:$("username").value,password,confirmPassword:$("confirmPassword").value})
+      });
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw new Error(data.message||"Account setup failed.");
+      $("signedInAs").textContent=`Signed in as ${data.user.displayName} (${data.user.username}).`;
+      $("setupForm").reset();show("success");
+    }catch(error){message(error.message||"Account setup failed.");}
+    finally{button.disabled=false;button.textContent="Create MDM Administrator";}
+  });
+  checkStatus();
+</script>
+</body>
+</html>

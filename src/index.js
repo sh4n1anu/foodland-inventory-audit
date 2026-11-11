@@ -1,57 +1,92 @@
-/**
- * Foodland Inventory Audit - Cloudflare Worker entry point
- * Initial integration milestone: route /api/* through the Worker and
- * serve the existing website from the public/ directory.
- *
- * The only API implemented at this stage is a non-sensitive health check.
- * Business APIs and authentication will be added after the preview is verified.
- */
+import {
+  bootstrapAdmin,
+  changePassword,
+  createUser,
+  currentSession,
+  listUsers,
+  login,
+  logout,
+  methodNotAllowed,
+  notFound,
+  setUserActive,
+  setupStatus,
+} from "./auth.js";
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/api/")) {
-      return handleApi(request, env, url);
+      try {
+        return await handleApi(request, env, url);
+      } catch (error) {
+        console.error("Foodland API error:", error);
+        return jsonResponse({ ok: false, message: "The server could not complete the request. No success was recorded." }, 500);
+      }
     }
 
-    // Static files (including /) are served from ./public by Cloudflare.
     return env.ASSETS.fetch(request);
   },
 };
 
 async function handleApi(request, env, url) {
-  if (url.pathname === "/api/health") {
-    if (request.method !== "GET") {
-      return jsonResponse({ ok: false, message: "Method not allowed." }, 405, {
-        Allow: "GET",
-      });
-    }
-
-    if (!env.DB) {
-      return jsonResponse(
-        { ok: false, service: "foodland-api", message: "D1 binding DB is not configured for this environment." },
-        503,
-      );
-    }
-
-    try {
-      const result = await env.DB.prepare("SELECT 1 AS ok").first();
-      return jsonResponse({
-        ok: result?.ok === 1,
-        service: "foodland-api",
-        database: result?.ok === 1 ? "connected" : "check-failed",
-      });
-    } catch (error) {
-      console.error("D1 health check failed:", error);
-      return jsonResponse(
-        { ok: false, service: "foodland-api", message: "Database connectivity check failed." },
-        503,
-      );
-    }
+  if (!env.DB) {
+    return jsonResponse({ ok: false, service: "foodland-api", message: "D1 binding DB is not configured for this environment." }, 503);
   }
 
-  return jsonResponse({ ok: false, message: "API endpoint not found." }, 404);
+  if (url.pathname === "/api/health") {
+    if (request.method !== "GET") return methodNotAllowed("GET");
+    const result = await env.DB.prepare("SELECT 1 AS ok").first();
+    return jsonResponse({
+      ok: result?.ok === 1,
+      service: "foodland-api",
+      database: result?.ok === 1 ? "connected" : "check-failed",
+    }, result?.ok === 1 ? 200 : 503);
+  }
+
+  if (url.pathname === "/api/setup/status") {
+    if (request.method !== "GET") return methodNotAllowed("GET");
+    return setupStatus(env);
+  }
+
+  if (url.pathname === "/api/setup/admin") {
+    if (request.method !== "POST") return methodNotAllowed("POST");
+    return bootstrapAdmin(request, env, url);
+  }
+
+  if (url.pathname === "/api/auth/login") {
+    if (request.method !== "POST") return methodNotAllowed("POST");
+    return login(request, env, url);
+  }
+
+  if (url.pathname === "/api/auth/me") {
+    if (request.method !== "GET") return methodNotAllowed("GET");
+    return currentSession(request, env);
+  }
+
+  if (url.pathname === "/api/auth/logout") {
+    if (request.method !== "POST") return methodNotAllowed("POST");
+    return logout(request, env, url);
+  }
+
+  if (url.pathname === "/api/auth/change-password") {
+    if (request.method !== "POST") return methodNotAllowed("POST");
+    return changePassword(request, env, url);
+  }
+
+  if (url.pathname === "/api/admin/users") {
+    if (request.method === "GET") return listUsers(request, env);
+    if (request.method === "POST") return createUser(request, env, url);
+    return methodNotAllowed("GET, POST");
+  }
+
+  const userStatusMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)\/status$/);
+  if (userStatusMatch) {
+    if (request.method !== "PATCH") return methodNotAllowed("PATCH");
+    return setUserActive(request, env, url, decodeURIComponent(userStatusMatch[1]));
+  }
+
+  return notFound();
 }
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
@@ -59,8 +94,9 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
+      "Cache-Control": "no-store, max-age=0",
       "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
       ...extraHeaders,
     },
   });
