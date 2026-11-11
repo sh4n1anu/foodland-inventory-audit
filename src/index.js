@@ -19,14 +19,10 @@ export default {
     if (url.pathname.startsWith("/api/")) {
       try {
         return await handleApi(request, env, url);
-     } catch (error) {
-  console.error("Foodland API error:", error);
-  const detail = error instanceof Error ? error.message : String(error);
-  return jsonResponse({
-    ok: false,
-    message: "Development diagnostic: " + detail
-  }, 500);
-}
+      } catch (error) {
+        console.error("Foodland API error:", error);
+        return jsonResponse({ ok: false, message: "The server could not complete the request. No success was recorded." }, 500);
+      }
     }
 
     return env.ASSETS.fetch(request);
