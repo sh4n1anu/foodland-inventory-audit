@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Foodland Inventory Audit — Authentication Check</title>
+  <style>
+    :root{--green:#109544;--ink:#1c2a22;--muted:#627067;--line:#dbe3dd;--paper:#e7ece6;--yellow:#f2ef44;--white:#fff}
+    *{box-sizing:border-box}body{margin:0;background:#f5f7f5;color:var(--ink);font:15px/1.5 Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}
+    .card{width:min(100%,520px);background:var(--white);border:1px solid var(--line);border-radius:16px;padding:28px;box-shadow:0 12px 34px rgba(26,49,34,.08)}
+    .brand{font-size:13px;font-weight:800;letter-spacing:.08em;color:var(--green);margin-bottom:22px}.mark{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--paper);margin-right:8px;vertical-align:middle}
+    h1{font-size:25px;margin:0 0 8px}p{color:var(--muted);margin:0 0 22px}.field{margin:14px 0}.field label{display:block;font-weight:700;font-size:13px;margin-bottom:6px}.field input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit;outline-color:var(--green)}
+    button{border:0;border-radius:9px;padding:12px 16px;background:var(--green);color:#fff;font-weight:700;cursor:pointer;width:100%;font:inherit}button:disabled{opacity:.55;cursor:wait}.secondary{background:var(--paper);color:var(--ink);margin-top:10px}.status{margin-top:18px;padding:12px;border-radius:9px;background:#f2f5f2;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}.status.good{background:#e9f5ec;color:#176b36}.status.bad{background:#fff0ee;color:#a22c21}.small{font-size:12px;color:var(--muted);margin-top:18px}.hidden{display:none}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand"><span class="mark">F</span>RADHAKRISHNA FOODLAND</div>
+    <h1>Authentication check</h1>
+    <p>This temporary page verifies that the Foodland Worker can sign in an administrator and maintain a secure session. It does not read or change inventory data.</p>
+    <form id="loginForm">
+      <div class="field"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required minlength="3" maxlength="32"></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"></div>
+      <button id="loginButton" type="submit">Verify sign-in</button>
+    </form>
+    <button id="checkButton" class="secondary" type="button">Check current session</button>
+    <button id="logoutButton" class="secondary" type="button">Sign out</button>
+    <div id="status" class="status" role="status" aria-live="polite">Not checked yet.</div>
+    <div class="small">Use this page only on your own Foodland preview URL. Never share your password or session details. This is a temporary test page and can be removed after the main login screen is connected.</div>
+  </main>
+<script>
+const statusBox = document.getElementById('status');
+const loginForm = document.getElementById('loginForm');
+const loginButton = document.getElementById('loginButton');
+function show(message, good=false){statusBox.textContent=message;statusBox.className='status '+(good?'good':'bad');}
+async function readResponse(response){let data;try{data=await response.json()}catch{throw new Error('The server returned an unreadable response (HTTP '+response.status+').')}if(!response.ok||data.ok===false)throw new Error(data.message||('Request failed (HTTP '+response.status+').'));return data;}
+loginForm.addEventListener('submit',async event=>{
+  event.preventDefault();loginButton.disabled=true;show('Checking credentials…',true);
+  const username=document.getElementById('username').value.trim();
+  const password=document.getElementById('password').value;
+  try{
+    const response=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({username,password})});
+    const data=await readResponse(response);
+    document.getElementById('password').value='';
+    const check=await readResponse(await fetch('/api/auth/me',{method:'GET',credentials:'same-origin',cache:'no-store'}));
+    show('SIGN-IN SUCCESSFUL\nUsername: '+check.user.username+'\nDisplay name: '+check.user.displayName+'\nRole: '+check.user.role+'\nSession: verified by /api/auth/me\n\nYou can now sign out. No password is displayed or stored by this page.',true);
+  }catch(error){document.getElementById('password').value='';show(error.message);}
+  finally{loginButton.disabled=false;}
+});
+document.getElementById('checkButton').addEventListener('click',async()=>{
+  try{const data=await readResponse(await fetch('/api/auth/me',{method:'GET',credentials:'same-origin',cache:'no-store'}));show('SESSION ACTIVE\nUsername: '+data.user.username+'\nDisplay name: '+data.user.displayName+'\nRole: '+data.user.role,true);}
+  catch(error){show(error.message);}
+});
+document.getElementById('logoutButton').addEventListener('click',async()=>{
+  try{const data=await readResponse(await fetch('/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({})}));show(data.message+'\nSession revoked.',true);}
+  catch(error){show(error.message);}
+});
+</script>
+</body>
+</html>
