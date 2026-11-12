@@ -1,60 +1,77 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Foodland Inventory Audit — Authentication Check</title>
-  <style>
-    :root{--green:#109544;--ink:#1c2a22;--muted:#627067;--line:#dbe3dd;--paper:#e7ece6;--yellow:#f2ef44;--white:#fff}
-    *{box-sizing:border-box}body{margin:0;background:#f5f7f5;color:var(--ink);font:15px/1.5 Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}
-    .card{width:min(100%,520px);background:var(--white);border:1px solid var(--line);border-radius:16px;padding:28px;box-shadow:0 12px 34px rgba(26,49,34,.08)}
-    .brand{font-size:13px;font-weight:800;letter-spacing:.08em;color:var(--green);margin-bottom:22px}.mark{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--paper);margin-right:8px;vertical-align:middle}
-    h1{font-size:25px;margin:0 0 8px}p{color:var(--muted);margin:0 0 22px}.field{margin:14px 0}.field label{display:block;font-weight:700;font-size:13px;margin-bottom:6px}.field input{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit;outline-color:var(--green)}
-    button{border:0;border-radius:9px;padding:12px 16px;background:var(--green);color:#fff;font-weight:700;cursor:pointer;width:100%;font:inherit}button:disabled{opacity:.55;cursor:wait}.secondary{background:var(--paper);color:var(--ink);margin-top:10px}.status{margin-top:18px;padding:12px;border-radius:9px;background:#f2f5f2;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}.status.good{background:#e9f5ec;color:#176b36}.status.bad{background:#fff0ee;color:#a22c21}.small{font-size:12px;color:var(--muted);margin-top:18px}.hidden{display:none}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Foodland — Authentication Test</title>
+<style>
+:root{--green:#109544;--p:#e7ece6;--ash:#b2c0b8;--ink:#203129;--muted:#66736b;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;padding:24px;background:#fff;color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}.card{max-width:520px;margin:7vh auto;border:1px solid var(--p);border-radius:16px;overflow:hidden;box-shadow:0 8px 30px #173b2510}header{padding:22px 24px;border-bottom:1px solid var(--p)}header strong{display:block;color:var(--green);font-size:18px}header small{color:var(--muted)}main{padding:24px}h1{font-size:22px;color:var(--green);margin:0 0 5px}.muted{color:var(--muted);font-size:13px}.field{margin:16px 0}label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}input{width:100%;height:44px;border:1px solid #cfd8d1;border-radius:8px;padding:0 11px;font:inherit}input:focus{outline:2px solid #10954430;border-color:var(--green)}button{border:0;border-radius:8px;padding:12px 16px;background:var(--green);color:#fff;font-weight:700;cursor:pointer;width:100%}button:disabled{opacity:.6;cursor:wait}.status{margin-top:14px;padding:12px;border-radius:9px;background:#f3f5f3;font-size:13px;white-space:pre-wrap;word-break:break-word}.status.ok{background:#ecf8ef;color:#176747}.status.err{background:#fff0ee;color:var(--red)}.hidden{display:none}.small{font-size:11px;color:var(--muted);margin-top:12px}
+</style>
 </head>
 <body>
-  <main class="card">
-    <div class="brand"><span class="mark">F</span>RADHAKRISHNA FOODLAND</div>
-    <h1>Authentication check</h1>
-    <p>This temporary page verifies that the Foodland Worker can sign in an administrator and maintain a secure session. It does not read or change inventory data.</p>
-    <form id="loginForm">
-      <div class="field"><label for="username">Username</label><input id="username" name="username" autocomplete="username" required minlength="3" maxlength="32"></div>
-      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"></div>
-      <button id="loginButton" type="submit">Verify sign-in</button>
-    </form>
-    <button id="checkButton" class="secondary" type="button">Check current session</button>
-    <button id="logoutButton" class="secondary" type="button">Sign out</button>
-    <div id="status" class="status" role="status" aria-live="polite">Not checked yet.</div>
-    <div class="small">Use this page only on your own Foodland preview URL. Never share your password or session details. This is a temporary test page and can be removed after the main login screen is connected.</div>
-  </main>
+<div class="card">
+<header><strong>Foodland Inventory Audit</strong><small>Development authentication check</small></header>
+<main>
+<h1>Sign-in verification</h1>
+<p class="muted">This temporary page tests the live authentication API. It does not change inventory or audit data.</p>
+<form id="loginForm">
+  <div class="field"><label for="username">Login ID</label><input id="username" autocomplete="username" required maxlength="32"></div>
+  <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required maxlength="128"></div>
+  <button id="submit" type="submit">Verify sign-in</button>
+</form>
+<div id="status" class="status" role="status" aria-live="polite">Ready.</div>
+<button id="logout" class="hidden" type="button" style="margin-top:12px;background:#526276">Sign out</button>
+<p class="small">Passwords are processed in this browser using Web Crypto. The password itself is not sent to the Worker.</p>
+</main>
+</div>
 <script>
-const statusBox = document.getElementById('status');
-const loginForm = document.getElementById('loginForm');
-const loginButton = document.getElementById('loginButton');
-function show(message, good=false){statusBox.textContent=message;statusBox.className='status '+(good?'good':'bad');}
-async function readResponse(response){let data;try{data=await response.json()}catch{throw new Error('The server returned an unreadable response (HTTP '+response.status+').')}if(!response.ok||data.ok===false)throw new Error(data.message||('Request failed (HTTP '+response.status+').'));return data;}
-loginForm.addEventListener('submit',async event=>{
-  event.preventDefault();loginButton.disabled=true;show('Checking credentials…',true);
-  const username=document.getElementById('username').value.trim();
-  const password=document.getElementById('password').value;
-  try{
-    const response=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({username,password})});
-    const data=await readResponse(response);
-    document.getElementById('password').value='';
-    const check=await readResponse(await fetch('/api/auth/me',{method:'GET',credentials:'same-origin',cache:'no-store'}));
-    show('SIGN-IN SUCCESSFUL\nUsername: '+check.user.username+'\nDisplay name: '+check.user.displayName+'\nRole: '+check.user.role+'\nSession: verified by /api/auth/me\n\nYou can now sign out. No password is displayed or stored by this page.',true);
-  }catch(error){document.getElementById('password').value='';show(error.message);}
-  finally{loginButton.disabled=false;}
-});
-document.getElementById('checkButton').addEventListener('click',async()=>{
-  try{const data=await readResponse(await fetch('/api/auth/me',{method:'GET',credentials:'same-origin',cache:'no-store'}));show('SESSION ACTIVE\nUsername: '+data.user.username+'\nDisplay name: '+data.user.displayName+'\nRole: '+data.user.role,true);}
-  catch(error){show(error.message);}
-});
-document.getElementById('logoutButton').addEventListener('click',async()=>{
-  try{const data=await readResponse(await fetch('/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({})}));show(data.message+'\nSession revoked.',true);}
-  catch(error){show(error.message);}
-});
+(() => {
+  const ITERATIONS = 600000;
+  const $ = id => document.getElementById(id);
+  const enc = new TextEncoder();
+  const toB64Url = bytes => { let binary=''; for (const b of bytes) binary += String.fromCharCode(b); return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/g,''); };
+  function setStatus(message, kind='') { $('status').textContent=message; $('status').className='status '+kind; }
+  async function api(path, options={}) {
+    const response = await fetch(path, { credentials:'same-origin', cache:'no-store', ...options });
+    let data;
+    try { data = await response.json(); } catch { throw new Error(`Server returned HTTP ${response.status} without a valid JSON response.`); }
+    if (!response.ok || data.ok === false) throw new Error(data.message || `Request failed (HTTP ${response.status}).`);
+    return data;
+  }
+  async function deriveKey(password, saltText, iterations) {
+    const salt = Uint8Array.from(atob(saltText.replace(/-/g,'+').replace(/_/g,'/') + '='.repeat((4-saltText.length%4)%4)), c=>c.charCodeAt(0));
+    const baseKey = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations}, baseKey, 256);
+    return toB64Url(new Uint8Array(bits));
+  }
+  $('loginForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    $('submit').disabled=true; $('submit').textContent='Verifying…'; $('logout').classList.add('hidden');
+    const username=$('username').value.trim(); const password=$('password').value;
+    try {
+      if (!crypto?.subtle) throw new Error('Secure browser cryptography is unavailable. Open the HTTPS development URL in Chrome or Edge.');
+      const started=performance.now();
+      const challenge=await api('/api/auth/challenge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username})});
+      const derivedKey=await deriveKey(password,challenge.salt,challenge.iterations || ITERATIONS);
+      const result=await api('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({challengeId:challenge.challengeId,nonce:challenge.nonce,derivedKey})});
+      const session=await api('/api/auth/me');
+      const elapsed=((performance.now()-started)/1000).toFixed(2);
+      setStatus(`SIGN-IN SUCCESSFUL\nLogin ID: ${session.user.username}\nName: ${session.user.displayName}\nRole: ${session.user.role}\nSession: active\nVerification time: ${elapsed} seconds`, 'ok');
+      $('logout').classList.remove('hidden');
+      $('password').value='';
+    } catch (error) {
+      setStatus(error.message || 'Sign-in failed. Check the login ID and password.', 'err');
+      $('password').value='';
+    } finally { $('submit').disabled=false; $('submit').textContent='Verify sign-in'; }
+  });
+  $('logout').addEventListener('click', async () => {
+    try { await api('/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}); setStatus('Signed out successfully.','ok'); $('logout').classList.add('hidden'); }
+    catch (error) { setStatus(error.message,'err'); }
+  });
+  api('/api/health').then(x=>setStatus(`API connected. Database: ${x.database}. Authentication secret: ${x.authenticationSecret}. Ready to test sign-in.`,'ok')).catch(e=>setStatus(`API check failed: ${e.message}`,'err'));
+})();
 </script>
 </body>
 </html>
